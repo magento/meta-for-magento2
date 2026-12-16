@@ -27,6 +27,8 @@ use Meta\BusinessExtension\Model\System\Config as SystemConfig;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Exception\InvalidArgumentException;
+use GuzzleHttp\Psr7\Uri;
 use JsonException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
@@ -174,10 +176,16 @@ class GraphAPIAdapter
      * @param  array  $request
      * @return ResponseInterface
      * @throws GuzzleException
+     * @throws InvalidArgumentException
      * @todo   implement custom logger class
      */
     private function callApi($method, $endpoint, $request)
     {
+        // Endpoints must resolve against the Graph base URI
+        $uri = new Uri((string)$endpoint);
+        if (Uri::isAbsolute($uri) || Uri::isNetworkPathReference($uri)) {
+            throw new InvalidArgumentException('Graph API endpoint must be a relative path.');
+        }
         try {
             $logRequest = $request;
             if ($this->debugMode) {

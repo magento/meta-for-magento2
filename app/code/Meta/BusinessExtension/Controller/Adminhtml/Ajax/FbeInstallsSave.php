@@ -20,118 +20,28 @@ declare(strict_types=1);
 
 namespace Meta\BusinessExtension\Controller\Adminhtml\Ajax;
 
-use Exception;
+use Magento\Backend\App\Action;
 use Magento\Framework\App\Action\HttpPostActionInterface;
-use Magento\Framework\App\RequestInterface;
-use Magento\Framework\Controller\Result\JsonFactory;
-use Magento\Framework\Exception\LocalizedException;
-use Meta\BusinessExtension\Helper\FBEHelper;
-use Meta\BusinessExtension\Model\MBEInstalls;
+use Magento\Framework\Controller\Result\Forward;
+use Magento\Framework\Controller\ResultFactory;
 
-class FbeInstallsSave implements HttpPostActionInterface
+/**
+ * Removed endpoint, kept so that updating by copying files over app/code replaces the earlier implementation
+ */
+class FbeInstallsSave extends Action implements HttpPostActionInterface
 {
     /**
-     * @var RequestInterface
+     * @see _isAllowed()
      */
-    private $request;
+    public const ADMIN_RESOURCE = 'Meta_BusinessExtension::facebook';
 
     /**
-     * @var MBEInstalls
-     */
-    private $saveFbeInstallsResponse;
-
-    /**
-     * @var JsonFactory
-     */
-    private $jsonFactory;
-
-    /**
-     * @var FBEHelper
-     */
-    private $fbeHelper;
-
-    /**
-     * Construct
+     * Respond as if the endpoint does not exist
      *
-     * @param RequestInterface $request
-     * @param JsonFactory      $resultJsonFactory
-     * @param FBEHelper        $fbeHelper
-     * @param MBEInstalls      $saveFBEInstallsResponse
-     */
-    public function __construct(
-        RequestInterface $request,
-        JsonFactory $resultJsonFactory,
-        FBEHelper $fbeHelper,
-        MBEInstalls $saveFBEInstallsResponse
-    ) {
-        $this->request = $request;
-        $this->jsonFactory = $resultJsonFactory;
-        $this->fbeHelper = $fbeHelper;
-        $this->saveFbeInstallsResponse = $saveFBEInstallsResponse;
-    }
-
-    /**
-     * Execute function
-     *
-     * @throws Exception
+     * @return Forward
      */
     public function execute()
     {
-        try {
-            $result = $this->jsonFactory->create();
-            $this->fbeHelper->checkAdminEndpointPermission();
-            $json = $this->saveFbeInstalls();
-            return $result->setData($json);
-        } catch (Exception $e) {
-            $this->fbeHelper->logExceptionImmediatelyToMeta(
-                $e,
-                [
-                    'store_id' => $this->request->getParam('storeId'),
-                    'event' => 'fbe_installs',
-                    'event_type' => 'save_config'
-                ]
-            );
-            throw new LocalizedException(
-                __(
-                    'The was an error while saving FbeInstalls config.' .
-                    ' Please contact admin for more details.'
-                )
-            );
-        }
-    }
-
-    /**
-     * Execute for json
-     *
-     * @return array
-     */
-    public function saveFbeInstalls()
-    {
-        $data = $this->request->getParam('data');
-        $storeId = $this->request->getParam('storeId');
-        if (empty($storeId)) {
-            $this->fbeHelper->logCritical('Could not save FbeInstalls config. No storeId found.');
-            return [
-                'success' => false,
-                'message' => 'There was an issue saving FbeInstalls config.'
-            ];
-        }
-        try {
-            $success = $this->saveFbeInstallsResponse->save($data, $storeId);
-            return ["success" => $success];
-        } catch (Exception $e) {
-            $this->fbeHelper->logExceptionImmediatelyToMeta(
-                $e,
-                [
-                    'store_id' => $storeId,
-                    'event' => 'fbe_installs',
-                    'event_type' => 'save_config'
-                ]
-            );
-            return [
-                'success' => false,
-                'message' => 'There was an issue saving FbeInstalls config.'
-            ];
-        }
+        return $this->resultFactory->create(ResultFactory::TYPE_FORWARD)->forward('noroute');
     }
 }

@@ -402,6 +402,7 @@ class Setup extends Template
     /**
      * Get fbe installs config url endpoint
      *
+     * @deprecated The endpoint was removed; kept for templates that still call it
      * @return string
      */
     public function getFbeInstallsConfigUrl()
@@ -412,6 +413,7 @@ class Setup extends Template
     /**
      * Get fbe installs save url endpoint
      *
+     * @deprecated The endpoint was removed; kept for templates that still call it
      * @return string
      */
     public function getFbeInstallsSaveUrl()

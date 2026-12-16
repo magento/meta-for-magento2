@@ -92,9 +92,10 @@ class MbeUpdateInstalledConfig extends AbstractAjax implements HttpPostActionInt
      */
     public function executeForJson()
     {
-        $storeId = $this->request->getParam('storeId');
+        $storeId = (int)$this->request->getParam('storeId');
         $triggerPostOnboarding = $this->request->getParam('triggerPostOnboarding') === 'true';
-        if ($storeId === null) {
+        // Store 0 is the default scope; saving to it overwrites settings inherited by every store
+        if ($storeId <= 0) {
             return [
                 'success' => false,
             ];

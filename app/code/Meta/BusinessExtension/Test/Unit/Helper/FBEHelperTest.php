@@ -29,8 +29,7 @@ use Meta\BusinessExtension\Helper\GraphAPIConfig;
 use Meta\BusinessExtension\Logger\Logger;
 use Meta\BusinessExtension\Model\System\Config;
 use PHPUnit\Framework\TestCase;
-use Magento\Security\Model\AdminSessionsManager;
-use Magento\Framework\DataObject;
+use Magento\Backend\Model\Auth\Session as AuthSession;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Store\Model\Store as CoreStore;
 use Magento\Framework\Phrase;
@@ -157,35 +156,33 @@ class FBEHelperTest extends TestCase
      */
     public function testCheckAdminEndpointPermission(): void
     {
-        $status = new DataObject(['status' => 1]);
-        $adminSessionManager = $this->createMock(AdminSessionsManager::class);
-        $adminSessionManager->expects($this->once())
-            ->method('getCurrentSession')
-            ->willReturn($status);
+        $authSession = $this->createMock(AuthSession::class);
+        $authSession->expects($this->once())
+            ->method('isLoggedIn')
+            ->willReturn(true);
         $this->objectManagerInterface->expects($this->once())
-            ->method('create')
-            ->with(AdminSessionsManager::class)
-            ->willReturn($adminSessionManager);
-        
+            ->method('get')
+            ->with(AuthSession::class)
+            ->willReturn($authSession);
+
         $this->fbeHelper->checkAdminEndpointPermission();
     }
 
     /**
-     * Test checkAdminEndpointPermission function
+     * Test checkAdminEndpointPermission function when no admin user is logged in
      *
      * @return void
      */
     public function testCheckAdminEndpointPermissionWithException(): void
     {
-        $status = new DataObject(['status' => 0]);
-        $adminSessionManager = $this->createMock(AdminSessionsManager::class);
-        $adminSessionManager->expects($this->once())
-            ->method('getCurrentSession')
-            ->willReturn($status);
+        $authSession = $this->createMock(AuthSession::class);
+        $authSession->expects($this->once())
+            ->method('isLoggedIn')
+            ->willReturn(false);
         $this->objectManagerInterface->expects($this->once())
-            ->method('create')
-            ->with(AdminSessionsManager::class)
-            ->willReturn($adminSessionManager);
+            ->method('get')
+            ->with(AuthSession::class)
+            ->willReturn($authSession);
 
         $this->expectException(LocalizedException::class);
         $this->expectExceptionMessage((new Phrase('This endpoint is for logged in admin and ajax only.'))->render());

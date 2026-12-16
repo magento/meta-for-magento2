@@ -22,6 +22,8 @@ namespace Meta\BusinessExtension\Controller\Adminhtml\Ajax;
 
 use Exception;
 use JsonException;
+use Magento\Backend\App\Action;
+use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
@@ -29,8 +31,13 @@ use Magento\Framework\Exception\LocalizedException;
 use Meta\BusinessExtension\Helper\FBEHelper;
 use Meta\BusinessExtension\Model\ResourceModel\FacebookInstalledFeature;
 
-class FbinstalledFeatures implements HttpPostActionInterface
+class FbinstalledFeatures extends Action implements HttpPostActionInterface
 {
+    /**
+     * @see _isAllowed()
+     */
+    public const ADMIN_RESOURCE = 'Meta_BusinessExtension::facebook';
+
     /**
      * @var RequestInterface
      */
@@ -54,17 +61,20 @@ class FbinstalledFeatures implements HttpPostActionInterface
     /**
      * Construct
      *
+     * @param Context                  $context
      * @param RequestInterface         $request
      * @param JsonFactory              $resultJsonFactory
      * @param FBEHelper                $fbeHelper
      * @param FacebookInstalledFeature $fbInstalledFeatureResource
      */
     public function __construct(
+        Context $context,
         RequestInterface $request,
         JsonFactory $resultJsonFactory,
         FBEHelper $fbeHelper,
         FacebookInstalledFeature $fbInstalledFeatureResource
     ) {
+        parent::__construct($context);
         $this->request = $request;
         $this->fbInstalledFeatureResource = $fbInstalledFeatureResource;
         $this->jsonFactory = $resultJsonFactory;

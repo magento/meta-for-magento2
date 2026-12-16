@@ -345,7 +345,7 @@ class MBEInstalls
     public function updateMBESettings($storeId)
     {
         $accessToken = $this->systemConfig->getAccessToken($storeId);
-        $businessId = $this->systemConfig->getExternalBusinessId($storeId);
+        $businessId = $this->systemConfig->getExternalBusinessId($storeId, ScopeInterface::SCOPE_STORES);
         if (!$accessToken || !$businessId) {
             $this->fbeHelper->log("AccessToken or BusinessID not found for storeID: {$storeId}");
             return;

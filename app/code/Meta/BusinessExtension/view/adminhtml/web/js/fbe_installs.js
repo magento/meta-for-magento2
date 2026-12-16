@@ -30,69 +30,27 @@ define(['jquery'], function(jQuery) {
             }
             return storeId;
         },
-        saveFBEInstallsData: function(responseData) {
+        startFBEInstallsProcess: function() {
           const storeId = this.getStoreId();
-            if (!storeId) {
-                console.error("Could not save FBEInstalls data. No storeId.");
+          const url = window.facebookBusinessExtensionConfig.updateInstalledMBEConfig;
+          // Template overrides from earlier releases do not pass this URL
+          if (!storeId || String(storeId) === '0' || !url) {
                 return;
-            }
+          }
           jQuery.ajax({
             type: 'post',
-            url: ajaxify(window.facebookBusinessExtensionConfig.fbeInstallsSaveUrl, storeId),
-            async : false,
-            data: ajaxParam(responseData),
+            url: ajaxify(url, storeId),
+            async : true,
+            data: ajaxParam({}),
             success: function onSuccess(data, _textStatus, _jqXHR) {
               if (data.success) {
-                console.log("Successfully saved FBEInstalls data.");
+                console.log("Successfully updated FBEInstalls data.");
               } else {
-                console.log("There was an issue with saving the FBEInstalls data. Check the admin logs for more information.");
+                console.log("There was an issue with updating the FBEInstalls data. Check the admin logs for more information.");
               }
             },
             error: function () {
-              console.error("There was an issue with saving the FBEInstalls data. Check the admin logs for more information.");
-            }
-          });
-        },
-        callFBEInstalls: function(data) {
-          const _this = this;
-          const { endpoint, externalBusinessId, accessToken } = data;
-          jQuery.ajax({
-            type: 'get',
-            url: endpoint,
-            async : false,
-            data: {
-              'fbe_external_business_id': externalBusinessId,
-              'access_token': accessToken,
-            },
-            success: function onSuccess(data, _textStatus, _jqXHR) {
-              _this.saveFBEInstallsData(data);
-            },
-            error: function () {
-              console.error('There was an error with the FBEInstalls API');
-            }
-          });
-        },
-        startFBEInstallsProcess: function() {
-          const storeId = this.getStoreId();
-          if (!storeId) {
-                return;
-          }
-          const _this = this;
-          // Get endpoint, token and business ID to call FBEInstalls API
-          jQuery.ajax({
-            type: 'get',
-            url: window.facebookBusinessExtensionConfig.fbeInstallsConfigUrl,
-            async : true,
-            data: {
-                storeId: storeId 
-            },
-            success: function onSuccess(data, _textStatus, _jqXHR) {
-                if (data.accessToken && data.externalBusinessId) {
-                    _this.callFBEInstalls(data);
-                }
-            },
-            error: function () {
-              console.error('There was an error retrieving FBE installs config');
+              console.error("There was an issue with updating the FBEInstalls data. Check the admin logs for more information.");
             }
           });
         }

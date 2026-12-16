@@ -106,7 +106,7 @@ class FbtokenTest extends TestCase
         $result = $this->fbtoken->executeForJson();
         $this->assertNotNull($result);
         $this->assertTrue($result['success']);
-        $this->assertEquals($accessToken, $result['accessToken']);
+        $this->assertArrayNotHasKey('accessToken', $result);
     }
 
     /**
@@ -123,6 +123,6 @@ class FbtokenTest extends TestCase
         $result = $this->fbtoken->executeForJson();
         $this->assertNotNull($result);
         $this->assertFalse($result['success']);
-        $this->assertEquals($accessToken, $result['accessToken']);
+        $this->assertArrayNotHasKey('accessToken', $result);
     }
 }

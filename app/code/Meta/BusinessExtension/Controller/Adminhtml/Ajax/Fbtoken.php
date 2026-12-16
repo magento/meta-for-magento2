@@ -68,7 +68,6 @@ class Fbtoken extends AbstractAjax
         $oldAccessToken = $this->systemConfig->getAccessToken($storeId, ScopeInterface::SCOPE_STORES);
         $response = [
             'success' => false,
-            'accessToken' => $oldAccessToken
         ];
         $accessToken = $this->getRequest()->getParam('accessToken');
         if ($accessToken) {
@@ -78,7 +77,6 @@ class Fbtoken extends AbstractAjax
                 $storeId
             );
             $response['success'] = true;
-            $response['accessToken'] = $accessToken;
             if ($oldAccessToken && $oldAccessToken != $accessToken) {
                 $this->fbeHelper->log('Updated Access token...');
             }

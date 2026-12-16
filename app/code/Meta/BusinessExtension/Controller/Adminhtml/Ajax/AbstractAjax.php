@@ -25,7 +25,6 @@ use Magento\Backend\App\Action;
 use Meta\BusinessExtension\Helper\FBEHelper;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\Controller\Result\JsonFactory;
-use Magento\Security\Model\AdminSessionsManager;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 
@@ -73,25 +72,18 @@ abstract class AbstractAjax extends Action implements HttpPostActionInterface
     public function execute()
     {
         $result = $this->resultJsonFactory->create();
-        // TODO : Move all String objects to constants.
-        $adminSession = $this->fbeHelper
-            ->createObject(AdminSessionsManager::class)
-            ->getCurrentSession();
-        if (!$adminSession || $adminSession->getStatus() != 1) {
-            throw new LocalizedException(__('This endpoint is for logged in admin and ajax only.'));
-        } else {
-            try {
-                $json = $this->executeForJson();
-                return $result->setData($json);
-            } catch (Exception $e) {
-                $this->fbeHelper->logCritical($e->getMessage());
-                throw new LocalizedException(
-                    __(
-                        'There was error while processing your request.' .
-                        ' Please contact admin for more details.'
-                    )
-                );
-            }
+        $this->fbeHelper->checkAdminEndpointPermission();
+        try {
+            $json = $this->executeForJson();
+            return $result->setData($json);
+        } catch (Exception $e) {
+            $this->fbeHelper->logCritical($e->getMessage());
+            throw new LocalizedException(
+                __(
+                    'There was error while processing your request.' .
+                    ' Please contact admin for more details.'
+                )
+            );
         }
     }
 }

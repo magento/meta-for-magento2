@@ -29,7 +29,7 @@ use FacebookAds\Object\ServerSide\AdsPixelSettings;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
-use Magento\Security\Model\AdminSessionsManager;
+use Magento\Backend\Model\Auth\Session as AuthSession;
 use Throwable;
 
 /**
@@ -498,9 +498,7 @@ class FBEHelper
      */
     public function checkAdminEndpointPermission()
     {
-        $adminSession = $this->createObject(AdminSessionsManager::class)
-            ->getCurrentSession();
-        if (!$adminSession || $adminSession->getStatus() != 1) {
+        if (!$this->getObject(AuthSession::class)->isLoggedIn()) {
             throw new LocalizedException(__('This endpoint is for logged in admin and ajax only.'));
         }
     }
