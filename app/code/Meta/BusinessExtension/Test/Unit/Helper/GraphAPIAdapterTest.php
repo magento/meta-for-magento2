@@ -870,6 +870,56 @@ class GraphAPIAdapterTest extends TestCase
     }
 
     /**
+     * Test the access token is sent in the Authorization header, never in the query string or form body
+     *
+     * @dataProvider requestOptionProvider
+     * @param string $method
+     * @param string $option
+     * @return void
+     */
+    public function testCallApiSendsAccessTokenInHeader(string $method, string $option): void
+    {
+        $this->client->expects($this->once())
+            ->method('request')
+            ->with(
+                $method,
+                'fbe_business/fbe_installs',
+                $this->callback(function (array $options) use ($option) {
+                    return $options['headers']['Authorization'] === 'Bearer secret-token'
+                        && !array_key_exists('access_token', $options[$option])
+                        && $options[$option]['fbe_external_business_id'] === '456';
+                })
+            )
+            ->willReturn($this->responseInterface);
+        $reflection = new \ReflectionClass(GraphAPIAdapter::class);
+        $clientProperty = $reflection->getProperty('client');
+        $clientProperty->setAccessible(true);
+        $clientProperty->setValue($this->graphApiAdapterMockObj, $this->client);
+        $callApi = $reflection->getMethod('callApi');
+        $callApi->setAccessible(true);
+
+        $callApi->invoke(
+            $this->graphApiAdapterMockObj,
+            $method,
+            'fbe_business/fbe_installs',
+            ['access_token' => 'secret-token', 'fbe_external_business_id' => '456']
+        );
+    }
+
+    /**
+     * HTTP methods and the Guzzle option that carries their parameters
+     *
+     * @return array
+     */
+    public static function requestOptionProvider(): array
+    {
+        return [
+            'GET' => ['GET', 'query'],
+            'POST' => ['POST', 'form_params'],
+        ];
+    }
+
+    /**
      * Test deleteFBEInstalls function
      *
      * @return void

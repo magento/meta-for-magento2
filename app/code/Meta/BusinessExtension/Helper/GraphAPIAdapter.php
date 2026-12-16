@@ -186,17 +186,16 @@ class GraphAPIAdapter
         if (Uri::isAbsolute($uri) || Uri::isNetworkPathReference($uri)) {
             throw new InvalidArgumentException('Graph API endpoint must be a relative path.');
         }
+        // A token in the URL ends up in Guzzle exception messages, which are logged and sent to Meta
+        $accessToken = $request['access_token'] ?? null;
+        unset($request['access_token']);
         try {
-            $logRequest = $request;
             if ($this->debugMode) {
-                if (isset($logRequest['access_token'])) {
-                    unset($logRequest['access_token']);
-                }
                 $this->logger->debug(
                     json_encode(
                         [
                             'endpoint' => "/{$method} {$endpoint}",
-                            'request' => $logRequest,
+                            'request' => $request,
                         ],
                         JSON_PRETTY_PRINT
                     )
@@ -207,7 +206,11 @@ class GraphAPIAdapter
 
             // post request form_params should be used as it adds data in body rather than keeping it in URL
             $option = $method === 'POST' ? 'form_params' : 'query';
-            $response = $this->client->request($method, $endpoint, [$option => $request]);
+            $options = [$option => $request];
+            if ($accessToken) {
+                $options['headers'] = ['Authorization' => 'Bearer ' . $accessToken];
+            }
+            $response = $this->client->request($method, $endpoint, $options);
             if ($this->debugMode) {
                 $logResponse = (string)$response->getBody();
                 $logResponse = preg_replace(
