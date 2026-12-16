@@ -27,6 +27,11 @@ use Psr\Log\LoggerInterface;
 class Index extends Action
 {
     /**
+     * @see _isAllowed()
+     */
+    public const ADMIN_RESOURCE = 'Meta_BusinessExtension::generate_api_key';
+
+    /**
      * @var KeyGenerator
      */
     public $apiKeyGenerator;

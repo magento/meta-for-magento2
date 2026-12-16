@@ -32,6 +32,11 @@ use Psr\Log\LoggerInterface;
 class MbeUpdateInstalledConfig extends AbstractAjax implements HttpPostActionInterface
 {
     /**
+     * @see _isAllowed()
+     */
+    protected const ALLOW_SYSTEM_CONFIG_RESOURCE = true;
+
+    /**
      * @var FBEHelper
      */
     private $fbeHelper;

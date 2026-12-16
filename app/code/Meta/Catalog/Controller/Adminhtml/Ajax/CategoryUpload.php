@@ -30,6 +30,11 @@ use Meta\Catalog\Model\Category\CategoryCollection;
 class CategoryUpload extends AbstractAjax
 {
     /**
+     * @see _isAllowed()
+     */
+    protected const ALLOW_SYSTEM_CONFIG_RESOURCE = true;
+
+    /**
      * @var CategoryCollection
      */
     private $categoryCollection;

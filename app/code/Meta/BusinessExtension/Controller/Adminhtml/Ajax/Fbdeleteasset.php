@@ -33,6 +33,11 @@ use Psr\Log\LoggerInterface;
 
 class Fbdeleteasset extends AbstractAjax implements HttpDeleteActionInterface
 {
+    /**
+     * @see _isAllowed()
+     */
+    protected const ALLOW_SYSTEM_CONFIG_RESOURCE = true;
+
     public const DELETE_SUCCESS_MESSAGE = "You have successfully deleted Meta Business Extension." .
       " The pixel installed on your website is now deleted.";
 
