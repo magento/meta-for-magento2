@@ -82,7 +82,7 @@ class MbeUpdateInstalledConfigTest extends TestCase
         $this->mbeInstalls->expects($this->once())
             ->method('updateMBESettings')
             ->with($storeId)
-            ->willReturnSelf();
+            ->willReturn(true);
         $this->eventManager->expects($this->once())
             ->method('dispatch')
             ->with(
@@ -94,6 +94,30 @@ class MbeUpdateInstalledConfigTest extends TestCase
 
         $this->assertIsArray($result);
         $this->assertTrue($result['success']);
+        $this->assertTrue($result['saved']);
+    }
+
+    /**
+     * Test executeForJson reports when the refresh saved nothing
+     *
+     * @return void
+     */
+    public function testExecuteForJsonWhenNothingSaved(): void
+    {
+        $this->request->method('getParam')
+            ->willReturnMap([
+                ['storeId', null, '1'],
+                ['triggerPostOnboarding', null, null],
+            ]);
+        $this->mbeInstalls->expects($this->once())
+            ->method('updateMBESettings')
+            ->with(1)
+            ->willReturn(false);
+
+        $result = $this->mbeUpdateInstalledConfigMockObj->executeForJson();
+
+        $this->assertTrue($result['success']);
+        $this->assertFalse($result['saved']);
     }
 
     /**

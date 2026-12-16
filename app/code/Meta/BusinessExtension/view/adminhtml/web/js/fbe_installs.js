@@ -43,7 +43,7 @@ define(['jquery'], function(jQuery) {
             async : true,
             data: ajaxParam({}),
             success: function onSuccess(data, _textStatus, _jqXHR) {
-              if (data.success) {
+              if (data.success && data.saved) {
                 console.log("Successfully updated FBEInstalls data.");
               } else {
                 console.log("There was an issue with updating the FBEInstalls data. Check the admin logs for more information.");

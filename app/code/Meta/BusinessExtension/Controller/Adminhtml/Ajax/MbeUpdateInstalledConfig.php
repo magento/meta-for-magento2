@@ -107,8 +107,8 @@ class MbeUpdateInstalledConfig extends AbstractAjax implements HttpPostActionInt
         }
         try {
             $this->logger->info('Starting updating Meta MBE Config...');
-            $this->mbeInstalls->updateMBESettings($storeId);
-            
+            $saved = $this->mbeInstalls->updateMBESettings($storeId);
+
             if ($triggerPostOnboarding) {
                 $this->logger->info(
                     'Trigger facebook_fbe_onboarding_after '
@@ -118,6 +118,7 @@ class MbeUpdateInstalledConfig extends AbstractAjax implements HttpPostActionInt
             }
             $response = [
                 'success' => true,
+                'saved' => (bool)$saved,
             ];
         } catch (\Exception $e) {
             $this->fbeHelper->logExceptionImmediatelyToMeta(

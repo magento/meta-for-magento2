@@ -493,6 +493,25 @@ class ConfigTest extends TestCase
     }
 
     /**
+     * Test getExternalBusinessId reads store scope by default, like getAccessToken, also in single-store mode
+     *
+     * @return void
+     */
+    public function testGetExternalBusinessIdDefaultsToStoreScope(): void
+    {
+        $this->scopeConfig->expects($this->once())
+            ->method('getValue')
+            ->with(
+                'facebook/business_extension/external_business_id',
+                ScopeInterface::SCOPE_STORES,
+                1
+            )
+            ->willReturn('fbe_business_1');
+
+        $this->assertSame('fbe_business_1', $this->configObj->getExternalBusinessId(1));
+    }
+
+    /**
      * Test getPixelId function
      *
      * @return void

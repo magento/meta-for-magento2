@@ -541,7 +541,47 @@ class MBEInstallsTest extends TestCase
             )
             ->willReturn($response);
 
-        $this->mbeIntallMockObj->updateMBESettings($storeId);
+        $this->assertFalse($this->mbeIntallMockObj->updateMBESettings($storeId));
+    }
+
+    /**
+     * Test updateMBESettings returns false when Meta returns no install data
+     *
+     * @return void
+     */
+    public function testUpdateMBESettingsReturnsFalseForEmptyResponse(): void
+    {
+        $this->systemConfig->method('getAccessToken')->willReturn('token');
+        $this->systemConfig->method('getExternalBusinessId')->willReturn('fbe_business_1');
+        $this->graphApiAdapter->method('getFBEInstalls')->willReturn(['data' => []]);
+
+        $this->assertFalse($this->mbeIntallMockObj->updateMBESettings(1));
+    }
+
+    /**
+     * Test updateMBESettings returns true when the install data is saved
+     *
+     * @return void
+     */
+    public function testUpdateMBESettingsReturnsTrueWhenSaved(): void
+    {
+        $this->systemConfig->method('getAccessToken')->willReturn('token');
+        $this->systemConfig->method('getExternalBusinessId')->willReturn('fbe_business_1');
+        $this->systemConfig->method('saveConfig')->willReturn('');
+        $this->graphApiAdapter->method('getFBEInstalls')->willReturn([
+            'data' => [
+                [
+                    'pixel_id' => '9876543210',
+                    'catalog_id' => 'cat_121',
+                    'onsite_eligible' => false,
+                    'commerce_partner_integration_id' => 'integration_id_1122',
+                ],
+            ],
+        ]);
+        $this->catalogConfigUpdateHelper->expects($this->once())
+            ->method('updateCatalogConfiguration');
+
+        $this->assertTrue($this->mbeIntallMockObj->updateMBESettings(1));
     }
 
     /**
