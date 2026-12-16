@@ -613,7 +613,7 @@ class GraphAPIAdapter
             'access_token' => $this->accessToken,
             'fields' => implode(',', $requestFields),
         ];
-        $response = $this->callApi('GET', "/{$orderId}", $request);
+        $response = $this->callApi('GET', "{$orderId}", $request);
         return json_decode($response->getBody()->__toString(), true);
     }
 
@@ -1020,7 +1020,7 @@ class GraphAPIAdapter
             'fbe_external_business_id' => $externalBusinessId,
             'access_token' => $accessToken,
         ];
-        $response = $this->callApi('GET', "/fbe_business/fbe_installs", $request);
+        $response = $this->callApi('GET', "fbe_business/fbe_installs", $request);
         return json_decode($response->getBody()->__toString(), true, 512, JSON_THROW_ON_ERROR);
     }
 
@@ -1039,7 +1039,7 @@ class GraphAPIAdapter
             'fbe_external_business_id' => $externalBusinessId,
             'access_token' => $accessToken,
         ];
-        $response = $this->callApi('DELETE', "/fbe_business/fbe_installs", $request);
+        $response = $this->callApi('DELETE', "fbe_business/fbe_installs", $request);
         return json_decode($response->getBody()->__toString(), true, 512, JSON_THROW_ON_ERROR);
     }
 

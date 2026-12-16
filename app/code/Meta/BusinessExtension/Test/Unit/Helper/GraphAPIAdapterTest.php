@@ -907,6 +907,35 @@ class GraphAPIAdapterTest extends TestCase
     }
 
     /**
+     * Test these calls use paths relative to the versioned Graph base URI; a leading slash drops the version
+     *
+     * @return void
+     */
+    public function testCallsKeepGraphApiVersion(): void
+    {
+        $body = $this->createMock(StreamInterface::class);
+        $body->method('__toString')->willReturn('{}');
+        $this->responseInterface->method('getBody')->willReturn($body);
+        $this->client->expects($this->exactly(3))
+            ->method('request')
+            ->willReturnCallback(function ($method, $endpoint) {
+                $this->assertContains(
+                    "{$method} {$endpoint}",
+                    ['GET fbe_business/fbe_installs', 'DELETE fbe_business/fbe_installs', 'GET 1234']
+                );
+                return $this->responseInterface;
+            });
+        $reflection = new \ReflectionClass(GraphAPIAdapter::class);
+        $clientProperty = $reflection->getProperty('client');
+        $clientProperty->setAccessible(true);
+        $clientProperty->setValue($this->graphApiAdapterMockObj, $this->client);
+
+        $this->graphApiAdapterMockObj->getFBEInstalls('token', '456');
+        $this->graphApiAdapterMockObj->deleteFBEInstalls('token', '456');
+        $this->graphApiAdapterMockObj->getOrderDetails('1234');
+    }
+
+    /**
      * HTTP methods and the Guzzle option that carries their parameters
      *
      * @return array

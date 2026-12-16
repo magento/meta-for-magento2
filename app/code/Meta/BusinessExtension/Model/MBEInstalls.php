@@ -340,7 +340,7 @@ class MBEInstalls
      * Update MBE settings through the 'fbe_installs' API
      *
      * @param  int $storeId
-     * @return void
+     * @return bool whether settings were saved
      */
     public function updateMBESettings($storeId)
     {
@@ -348,11 +348,12 @@ class MBEInstalls
         $businessId = $this->systemConfig->getExternalBusinessId($storeId, ScopeInterface::SCOPE_STORES);
         if (!$accessToken || !$businessId) {
             $this->fbeHelper->log("AccessToken or BusinessID not found for storeID: {$storeId}");
-            return;
+            return false;
         }
         $response = $this->graphApiAdapter->getFBEInstalls($accessToken, $businessId);
-        $this->save($response['data'], $storeId);
+        $saved = $this->save($response['data'], $storeId);
         $this->fbeHelper->log("Updated MBE Settings for storeId: {$storeId}");
+        return $saved;
     }
 
     /**

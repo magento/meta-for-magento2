@@ -562,7 +562,7 @@ class Config
      * @param string $scope
      * @return mixed
      */
-    public function getExternalBusinessId($scopeId = null, $scope = null)
+    public function getExternalBusinessId($scopeId = null, $scope = ScopeInterface::SCOPE_STORES)
     {
         return $this->getConfig(
             self::XML_PATH_FACEBOOK_BUSINESS_EXTENSION_EXTERNAL_BUSINESS_ID,
