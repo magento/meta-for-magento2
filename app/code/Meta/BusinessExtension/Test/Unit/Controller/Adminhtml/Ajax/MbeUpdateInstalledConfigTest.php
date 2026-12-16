@@ -119,6 +119,45 @@ class MbeUpdateInstalledConfigTest extends TestCase
     }
 
     /**
+     * Test executeForJson rejects store IDs that are not a real store
+     *
+     * @dataProvider invalidStoreIdProvider
+     * @param mixed $storeId
+     * @return void
+     */
+    public function testExecuteForJsonWithInvalidStoreId($storeId): void
+    {
+        $this->request->method('getParam')
+            ->willReturnMap([
+                ['storeId', null, $storeId],
+                ['triggerPostOnboarding', null, 'true'],
+            ]);
+        $this->mbeInstalls->expects($this->never())
+            ->method('updateMBESettings');
+        $this->eventManager->expects($this->never())
+            ->method('dispatch');
+
+        $result = $this->mbeUpdateInstalledConfigMockObj->executeForJson();
+
+        $this->assertFalse($result['success']);
+    }
+
+    /**
+     * Store IDs that must not reach updateMBESettings
+     *
+     * @return array
+     */
+    public static function invalidStoreIdProvider(): array
+    {
+        return [
+            'default scope' => ['0'],
+            'empty' => [''],
+            'non-numeric' => ['abc'],
+            'negative' => ['-1'],
+        ];
+    }
+
+    /**
      * Test executeForJson function
      *
      * @return void

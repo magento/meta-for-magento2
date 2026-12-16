@@ -21,8 +21,10 @@ declare(strict_types=1);
 namespace Meta\BusinessExtension\Test\Unit\Controller\Adminhtml\Ajax;
 
 use PHPUnit\Framework\TestCase;
-use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
+use Magento\Backend\App\AbstractAction;
+use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\RequestInterface;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
@@ -40,20 +42,58 @@ class FbinstalledFeaturesTest extends TestCase
     protected function setUp(): void
     {
         $this->request = $this->createMock(RequestInterface::class);
+        $this->authorization = $this->createMock(AuthorizationInterface::class);
+        $this->context = $this->createMock(Context::class);
+        $this->context->method('getRequest')->willReturn($this->request);
+        $this->context->method('getAuthorization')->willReturn($this->authorization);
         $this->resultJsonFactory = $this->createMock(JsonFactory::class);
         $this->fbeHelper = $this->createMock(FBEHelper::class);
         $this->fbInstalledFeatureResource = $this->createMock(FacebookInstalledFeature::class);
 
-        $objectManager = new ObjectManager($this);
-        $this->fbinstalledFeaturesMockObj = $objectManager->getObject(
-            FbinstalledFeatures::class,
-            [
-                'request' => $this->request,
-                'resultJsonFactory' => $this->resultJsonFactory,
-                'fbeHelper' => $this->fbeHelper,
-                'fbInstalledFeatureResource' => $this->fbInstalledFeatureResource
-            ]
+        $this->fbinstalledFeaturesMockObj = new FbinstalledFeatures(
+            $this->context,
+            $this->request,
+            $this->resultJsonFactory,
+            $this->fbeHelper,
+            $this->fbInstalledFeatureResource
         );
+    }
+
+    /**
+     * Test the controller is a backend action guarded by the Meta ACL resource
+     *
+     * @return void
+     */
+    public function testIsBackendActionGuardedByMetaAclResource(): void
+    {
+        $this->assertInstanceOf(AbstractAction::class, $this->fbinstalledFeaturesMockObj);
+
+        $this->authorization->expects($this->once())
+            ->method('isAllowed')
+            ->with('Meta_BusinessExtension::facebook')
+            ->willReturn(false);
+        $isAllowed = new \ReflectionMethod(FbinstalledFeatures::class, '_isAllowed');
+        $isAllowed->setAccessible(true);
+
+        $this->assertFalse($isAllowed->invoke($this->fbinstalledFeaturesMockObj));
+    }
+
+    /**
+     * Test execute function when the admin is not logged in
+     *
+     * @return void
+     */
+    public function testExecuteWhenAdminIsNotLoggedIn(): void
+    {
+        $this->fbeHelper->method('checkAdminEndpointPermission')
+            ->willThrowException(new LocalizedException(__('This endpoint is for logged in admin and ajax only.')));
+        $this->fbInstalledFeatureResource->expects($this->never())
+            ->method('deleteAll');
+        $this->fbInstalledFeatureResource->expects($this->never())
+            ->method('saveResponseData');
+
+        $this->expectException(LocalizedException::class);
+        $this->fbinstalledFeaturesMockObj->execute();
     }
 
     /**

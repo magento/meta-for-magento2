@@ -262,6 +262,30 @@ class GraphAPIAdapterTest extends TestCase
     }
 
     /**
+     * Test getPageAccessToken rejects absolute and network-path endpoints
+     *
+     * @return void
+     */
+    public function testGetPageAccessTokenRejectsAbsoluteEndpoint(): void
+    {
+        $this->client->expects($this->never())
+            ->method('request');
+        $reflection = new \ReflectionClass(GraphAPIAdapter::class);
+        $configModulesProperty = $reflection->getProperty('client');
+        $configModulesProperty->setAccessible(true);
+        $configModulesProperty->setValue($this->graphApiAdapterMockObj, $this->client);
+
+        foreach (['https://example.com/path', '//example.com/path'] as $pageId) {
+            try {
+                $this->graphApiAdapterMockObj->getPageAccessToken('qws2@#*.,_', $pageId);
+                $this->fail("Expected endpoint {$pageId} to be rejected");
+            } catch (GuzzleException $e) {
+                $this->assertSame('Graph API endpoint must be a relative path.', $e->getMessage());
+            }
+        }
+    }
+
+    /**
      * Test getCommerceExtensionIFrameURL function
      *
      * @return void

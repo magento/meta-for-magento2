@@ -24,8 +24,6 @@ use Exception;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\Result\Json;
-use Magento\Security\Model\AdminSessionsManager;
-use Magento\Security\Model\AdminSessionInfo;
 use Magento\Framework\Exception\LocalizedException;
 use Meta\BusinessExtension\Helper\FBEHelper;
 use Meta\BusinessExtension\Controller\Adminhtml\Ajax\AbstractAjax;
@@ -53,27 +51,12 @@ class AbstractAjaxTest extends TestCase
      */
     private $abstractAjax;
 
-    /**
-     * @var AdminSessionsManager|\PHPUnit\Framework\MockObject\MockObject
-     */
-    private $adminSessionsManager;
-
-    /**
-     * @var AdminSessionInfo|\PHPUnit\Framework\MockObject\MockObject
-     */
-    private $adminSession;
-
     protected function setUp(): void
     {
         $this->context = $this->createMock(Context::class);
         $this->resultJsonFactory = $this->createMock(JsonFactory::class);
         $this->fbeHelper = $this->createMock(FBEHelper::class);
-        $this->adminSessionsManager = $this->createMock(AdminSessionsManager::class);
-        $this->adminSession = $this->getMockBuilder(AdminSessionInfo::class)
-            ->addMethods(['getStatus'])
-            ->disableOriginalConstructor()
-            ->getMock();
-        
+
         $this->abstractAjax = $this->getMockForAbstractClass(
             AbstractAjax::class,
             [
@@ -83,8 +66,6 @@ class AbstractAjaxTest extends TestCase
             ]
         );
 
-        $this->fbeHelper->method('createObject')->willReturn($this->adminSessionsManager);
-        
         $reflection = new \ReflectionClass(AbstractAjax::class);
         $configModulesProperty = $reflection->getProperty('fbeHelper');
         $configModulesProperty->setAccessible(true);
@@ -98,8 +79,9 @@ class AbstractAjaxTest extends TestCase
      */
     public function testExecuteWhenAdminIsNotLoggedIn(): void
     {
-        $this->adminSessionsManager->method('getCurrentSession')->willReturn($this->adminSession);
-        $this->adminSession->method('getStatus')->willReturn(0); // Not logged in
+        $this->fbeHelper->method('checkAdminEndpointPermission')
+            ->willThrowException(new LocalizedException(__('This endpoint is for logged in admin and ajax only.')));
+        $this->abstractAjax->expects($this->never())->method('executeForJson');
 
         $this->expectException(LocalizedException::class);
         $this->expectExceptionMessage('This endpoint is for logged in admin and ajax only.');
@@ -113,8 +95,7 @@ class AbstractAjaxTest extends TestCase
      */
     public function testExecuteWhenAdminIsLoggedInAndExecutionIsSuccessful(): void
     {
-        $this->adminSessionsManager->method('getCurrentSession')->willReturn($this->adminSession);
-        $this->adminSession->method('getStatus')->willReturn(1);
+        $this->fbeHelper->expects($this->once())->method('checkAdminEndpointPermission');
 
         $expectedJsonData = ['success' => true, 'data' => 'test'];
         $this->abstractAjax->method('executeForJson')->willReturn($expectedJsonData);
@@ -138,8 +119,7 @@ class AbstractAjaxTest extends TestCase
      */
     public function testExecuteWhenAdminIsLoggedInAndExecutionThrowsException(): void
     {
-        $this->adminSessionsManager->method('getCurrentSession')->willReturn($this->adminSession);
-        $this->adminSession->method('getStatus')->willReturn(1);
+        $this->fbeHelper->expects($this->once())->method('checkAdminEndpointPermission');
 
         $exceptionMessage = 'Something went wrong during JSON execution.';
         $this->abstractAjax->method('executeForJson')->willThrowException(new Exception($exceptionMessage));

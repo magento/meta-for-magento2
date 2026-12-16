@@ -20,151 +20,55 @@ declare(strict_types=1);
 
 namespace Meta\BusinessExtension\Test\Unit\Controller\Adminhtml\Ajax;
 
+use Magento\Backend\App\Action\Context;
+use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Controller\Result\Forward;
+use Magento\Framework\Controller\ResultFactory;
 use Meta\BusinessExtension\Controller\Adminhtml\Ajax\FbeInstallsSave;
-use Meta\BusinessExtension\Helper\FBEHelper;
 use PHPUnit\Framework\TestCase;
-use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
-use Magento\Framework\App\RequestInterface;
-use Magento\Framework\Controller\Result\Json;
-use Magento\Framework\Controller\Result\JsonFactory;
-use Meta\BusinessExtension\Model\MBEInstalls;
-use Magento\Framework\Exception\LocalizedException;
 
 class FbeInstallsSaveTest extends TestCase
 {
     /**
-     * Setup function
+     * Test execute forwards to the not-found page
      *
      * @return void
      */
-    protected function setUp(): void
+    public function testExecuteForwardsToNoRoute(): void
     {
-        $this->request = $this->createMock(RequestInterface::class);
-        $this->resultJsonFactory = $this->createMock(JsonFactory::class);
-        $this->fbeHelper = $this->createMock(FBEHelper::class);
-        $this->mbeInstalls = $this->createMock(MBEInstalls::class);
+        $forward = $this->createMock(Forward::class);
+        $forward->expects($this->once())
+            ->method('forward')
+            ->with('noroute')
+            ->willReturnSelf();
+        $resultFactory = $this->createMock(ResultFactory::class);
+        $resultFactory->expects($this->once())
+            ->method('create')
+            ->with(ResultFactory::TYPE_FORWARD)
+            ->willReturn($forward);
+        $context = $this->createMock(Context::class);
+        $context->method('getResultFactory')->willReturn($resultFactory);
 
-        $objectManager = new ObjectManager($this);
-        $this->fbeInstallsSaveMockObj = $objectManager->getObject(
-            FbeInstallsSave::class,
-            [
-                'request' => $this->request,
-                'resultJsonFactory' => $this->resultJsonFactory,
-                'fbeHelper' => $this->fbeHelper,
-                'saveFBEInstallsResponse' => $this->mbeInstalls
-            ]
-        );
+        $this->assertSame($forward, (new FbeInstallsSave($context))->execute());
     }
 
     /**
-     * Test execute function
+     * Test the controller is guarded by the Meta ACL resource
      *
      * @return void
      */
-    public function testExecute(): void
+    public function testIsGuardedByMetaAclResource(): void
     {
-        $response = ["success" => false];
-        $json = $this->createMock(Json::class);
-        $json->expects($this->once())
-            ->method('setData')
-            ->willReturn($response);
-        $this->resultJsonFactory->expects($this->once())
-            ->method('create')
-            ->willReturn($json);
-
-        $this->request->expects($this->exactly(2))
-            ->method('getParam')
-            ->withConsecutive(['data'], ['storeId'])
-            ->willReturnCallback(function ($param) {
-                if ($param === 'data') {
-                    return [];
-                }
-                if ($param === 'storeId') {
-                    return 1;
-                }
-                $this->fail("Unexpected call to getParam with parameter: {$paramName}");
-            });
-
-        $this->mbeInstalls->expects($this->once())
-            ->method('save')
+        $authorization = $this->createMock(AuthorizationInterface::class);
+        $authorization->expects($this->once())
+            ->method('isAllowed')
+            ->with('Meta_BusinessExtension::facebook')
             ->willReturn(false);
-        
-        $result = $this->fbeInstallsSaveMockObj->execute();
-        $this->assertEquals($response, $result);
-    }
+        $context = $this->createMock(Context::class);
+        $context->method('getAuthorization')->willReturn($authorization);
+        $isAllowed = new \ReflectionMethod(FbeInstallsSave::class, '_isAllowed');
+        $isAllowed->setAccessible(true);
 
-    /**
-     * Test execute function
-     *
-     * @return void
-     */
-    public function testExecuteWithEmptyStore(): void
-    {
-        $response = [
-            'success' => false,
-            'message' => 'There was an issue saving FbeInstalls config.'
-        ];
-        $json = $this->createMock(Json::class);
-        $json->expects($this->once())
-            ->method('setData')
-            ->willReturn($response);
-        $this->resultJsonFactory->expects($this->once())
-            ->method('create')
-            ->willReturn($json);
-
-        $this->request->expects($this->exactly(2))
-            ->method('getParam')
-            ->withConsecutive(['data'], ['storeId'])
-            ->willReturnCallback(function ($param) {
-                if ($param === 'data') {
-                    return [];
-                }
-                if ($param === 'storeId') {
-                    return "";
-                }
-                $this->fail("Unexpected call to getParam with parameter: {$paramName}");
-            });
-        
-        $result = $this->fbeInstallsSaveMockObj->execute();
-        $this->assertEquals('There was an issue saving FbeInstalls config.', $result['message']);
-    }
-
-    /**
-     * Test execute function
-     *
-     * @return void
-     */
-    public function testExecuteWithException(): void
-    {
-        $response = ["success" => false];
-        $json = $this->createMock(Json::class);
-        $json->expects($this->once())
-            ->method('setData')
-            ->willThrowException(new \Exception("Error Occured"));
-        $this->resultJsonFactory->expects($this->once())
-            ->method('create')
-            ->willReturn($json);
-
-        $this->request->expects($this->exactly(3))
-            ->method('getParam')
-            ->withConsecutive(['data'], ['storeId'])
-            ->willReturnCallback(function ($param) {
-                if ($param === 'data') {
-                    return [];
-                }
-                if ($param === 'storeId') {
-                    return 1;
-                }
-                $this->fail("Unexpected call to getParam with parameter: {$paramName}");
-            });
-
-        $this->mbeInstalls->expects($this->once())
-            ->method('save')
-            ->willThrowException(new \Exception("Error occured"));
-        
-        $this->expectException(LocalizedException::class);
-        $this->expectExceptionMessage('The was an error while saving FbeInstalls config. Please contact admin for more details.');
-        
-        $result = $this->fbeInstallsSaveMockObj->execute();
+        $this->assertFalse($isAllowed->invoke(new FbeInstallsSave($context)));
     }
 }

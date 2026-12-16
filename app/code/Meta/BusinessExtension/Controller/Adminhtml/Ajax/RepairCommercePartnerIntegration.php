@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace Meta\BusinessExtension\Controller\Adminhtml\Ajax;
 
 use Exception;
+use Magento\Backend\App\Action;
+use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
@@ -29,8 +31,13 @@ use Meta\BusinessExtension\Helper\FBEHelper;
 use Meta\BusinessExtension\Model\MBEInstalls;
 use Psr\Log\LoggerInterface;
 
-class RepairCommercePartnerIntegration implements HttpPostActionInterface
+class RepairCommercePartnerIntegration extends Action implements HttpPostActionInterface
 {
+    /**
+     * @see _isAllowed()
+     */
+    public const ADMIN_RESOURCE = 'Meta_BusinessExtension::facebook';
+
     /**
      * @var JsonFactory
      */
@@ -51,17 +58,20 @@ class RepairCommercePartnerIntegration implements HttpPostActionInterface
     private $request;
 
     /**
+     * @param Context          $context
      * @param JsonFactory      $resultJsonFactory
      * @param FBEHelper        $fbeHelper
      * @param MBEInstalls      $mbeInstalls
      * @param RequestInterface $request
      */
     public function __construct(
+        Context          $context,
         JsonFactory      $resultJsonFactory,
         FBEHelper        $fbeHelper,
         MBEInstalls      $mbeInstalls,
         RequestInterface $request
     ) {
+        parent::__construct($context);
         $this->resultJsonFactory = $resultJsonFactory;
         $this->fbeHelper = $fbeHelper;
         $this->mbeInstalls = $mbeInstalls;

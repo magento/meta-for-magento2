@@ -24,8 +24,7 @@
     "*": {
         "Meta_BusinessExtension/js/loadFbeInstalls": {
             "facebookBusinessExtensionConfig": {
-                "fbeInstallsConfigUrl": "<?= $escaper->escapeHtml($block->getFbeInstallsConfigUrl()) ?>",
-                "fbeInstallsSaveUrl": "<?= $escaper->escapeHtml($block->getFbeInstallsSaveUrl()) ?>",
+                "updateInstalledMBEConfig": "<?= $escaper->escapeHtml($block->getUpdateMBEConfigAjaxRoute()) ?>",
                 "storeId": "<?= $escaper->escapeHtml($block->getStoreId()) ?>",
                 "websiteId": "<?= $escaper->escapeHtml($block->getWebsiteId()) ?>",
                 "defaultStoreId": "<?= $escaper->escapeHtml($block->getDefaultStoreViewId()) ?>"

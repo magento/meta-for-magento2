@@ -445,6 +445,32 @@ class MBEInstallsTest extends TestCase
     }
 
     /**
+     * Test updateMBESettings reads the business ID at store scope, like the access token
+     *
+     * @return void
+     */
+    public function testUpdateMBESettingsReadsBusinessIdAtStoreScope(): void
+    {
+        $storeId = 1;
+
+        $this->systemConfig
+            ->method('getAccessToken')
+            ->willReturn('token');
+        $this->systemConfig
+            ->expects($this->once())
+            ->method('getExternalBusinessId')
+            ->with($storeId, ScopeInterface::SCOPE_STORES)
+            ->willReturn('fbe_business_1');
+        $this->graphApiAdapter
+            ->expects($this->once())
+            ->method('getFBEInstalls')
+            ->with('token', 'fbe_business_1')
+            ->willReturn(['data' => []]);
+
+        $this->mbeIntallMockObj->updateMBESettings($storeId);
+    }
+
+    /**
      * Test updateMBESettings function
      *
      * @return void
