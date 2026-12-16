@@ -29,6 +29,11 @@ use Magento\Framework\App\Action\HttpGetActionInterface;
 class Index extends Action implements HttpGetActionInterface
 {
     /**
+     * @see _isAllowed()
+     */
+    public const ADMIN_RESOURCE = 'Meta_BusinessExtension::facebook';
+
+    /**
      * @var PageFactory
      */
     private $resultPageFactory;

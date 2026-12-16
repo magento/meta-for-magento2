@@ -28,6 +28,11 @@ use Meta\BusinessExtension\Model\System\Config as SystemConfig;
 class CleanCache extends AbstractAjax
 {
     /**
+     * @see _isAllowed()
+     */
+    protected const ALLOW_SYSTEM_CONFIG_RESOURCE = true;
+
+    /**
      * @var FBEHelper
      */
     private $fbeHelper;

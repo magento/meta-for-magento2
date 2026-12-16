@@ -31,6 +31,11 @@ use Magento\Framework\Controller\Result\JsonFactory;
 class ProductFeedUpload extends AbstractAjax
 {
     /**
+     * @see _isAllowed()
+     */
+    protected const ALLOW_SYSTEM_CONFIG_RESOURCE = true;
+
+    /**
      * @var Uploader
      */
     private $uploader;

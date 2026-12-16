@@ -55,4 +55,39 @@ class AdminhtmlControllersTest extends TestCase
         }
         $this->assertGreaterThan(0, $checked);
     }
+
+    /**
+     * Without its own ADMIN_RESOURCE a controller falls back to Magento_Backend::admin, which every admin role has
+     *
+     * @return void
+     */
+    public function testEveryMetaAdminhtmlControllerDeclaresMetaAclResource(): void
+    {
+        $metaDir = dirname(__DIR__, 5);
+        $checked = 0;
+        foreach (glob($metaDir . '/*/Controller/Adminhtml', GLOB_ONLYDIR) as $controllerDir) {
+            $moduleDir = dirname($controllerDir, 2);
+            $files = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($controllerDir, \FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($files as $file) {
+                if ($file->getExtension() !== 'php') {
+                    continue;
+                }
+                $relativePath = substr($file->getPathname(), strlen($moduleDir) + 1, -strlen('.php'));
+                $className = 'Meta\\' . basename($moduleDir) . '\\' . str_replace('/', '\\', $relativePath);
+                $reflection = new \ReflectionClass($className);
+                if ($reflection->isAbstract()) {
+                    continue;
+                }
+                $this->assertStringStartsWith(
+                    'Meta_BusinessExtension::',
+                    $reflection->getConstant('ADMIN_RESOURCE'),
+                    "{$className} must declare a Meta ADMIN_RESOURCE"
+                );
+                $checked++;
+            }
+        }
+        $this->assertGreaterThan(0, $checked);
+    }
 }

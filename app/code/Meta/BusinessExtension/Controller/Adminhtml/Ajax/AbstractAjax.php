@@ -31,6 +31,16 @@ use Magento\Framework\App\Action\HttpPostActionInterface;
 abstract class AbstractAjax extends Action implements HttpPostActionInterface
 {
     /**
+     * @see _isAllowed()
+     */
+    public const ADMIN_RESOURCE = 'Meta_BusinessExtension::facebook';
+
+    /**
+     * Set by endpoints that Stores > Configuration > Meta also calls, so they accept its ACL resource
+     */
+    protected const ALLOW_SYSTEM_CONFIG_RESOURCE = false;
+
+    /**
      * @var JsonFactory
      */
     private $resultJsonFactory;
@@ -55,6 +65,18 @@ abstract class AbstractAjax extends Action implements HttpPostActionInterface
         parent::__construct($context);
         $this->resultJsonFactory = $resultJsonFactory;
         $this->fbeHelper = $fbeHelper;
+    }
+
+    /**
+     * Check the Meta ACL resource, or the Meta configuration resource for endpoints that allow it
+     *
+     * @return bool
+     */
+    protected function _isAllowed()
+    {
+        return parent::_isAllowed()
+            || (static::ALLOW_SYSTEM_CONFIG_RESOURCE
+                && $this->_authorization->isAllowed('Meta_BusinessExtension::system_config'));
     }
 
     /**

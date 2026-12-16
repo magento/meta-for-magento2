@@ -24,6 +24,7 @@ use Exception;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\Result\Json;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Meta\BusinessExtension\Helper\FBEHelper;
 use Meta\BusinessExtension\Controller\Adminhtml\Ajax\AbstractAjax;
@@ -132,5 +133,61 @@ class AbstractAjaxTest extends TestCase
         $this->expectExceptionMessage('There was error while processing your request. Please contact admin for more details.');
 
         $this->abstractAjax->execute();
+    }
+
+    /**
+     * Test the Meta ACL resource is enough, and an admin with neither Meta resource is denied
+     *
+     * @dataProvider aclProvider
+     * @param bool  $allowSystemConfig
+     * @param array $grantedResources
+     * @param bool  $expected
+     * @return void
+     */
+    public function testIsAllowed(bool $allowSystemConfig, array $grantedResources, bool $expected): void
+    {
+        $authorization = $this->createMock(AuthorizationInterface::class);
+        $authorization->method('isAllowed')
+            ->willReturnCallback(fn($resource) => in_array($resource, $grantedResources, true));
+        $context = $this->createMock(Context::class);
+        $context->method('getAuthorization')->willReturn($authorization);
+        $controller = $allowSystemConfig
+            ? new class($context, $this->resultJsonFactory, $this->fbeHelper) extends AbstractAjax {
+                protected const ALLOW_SYSTEM_CONFIG_RESOURCE = true;
+
+                public function executeForJson()
+                {
+                    return [];
+                }
+            }
+            : new class($context, $this->resultJsonFactory, $this->fbeHelper) extends AbstractAjax {
+                public function executeForJson()
+                {
+                    return [];
+                }
+            };
+        $isAllowed = new \ReflectionMethod($controller, '_isAllowed');
+        $isAllowed->setAccessible(true);
+
+        $this->assertSame($expected, $isAllowed->invoke($controller));
+    }
+
+    /**
+     * Endpoint type, resources granted to the admin's role, and whether access is allowed
+     *
+     * @return array
+     */
+    public static function aclProvider(): array
+    {
+        $meta = 'Meta_BusinessExtension::facebook';
+        $config = 'Meta_BusinessExtension::system_config';
+        return [
+            'setup endpoint, Meta resource' => [false, [$meta], true],
+            'setup endpoint, configuration resource only' => [false, [$config], false],
+            'setup endpoint, no Meta resource' => [false, ['Magento_Backend::dashboard'], false],
+            'configuration endpoint, Meta resource' => [true, [$meta], true],
+            'configuration endpoint, configuration resource only' => [true, [$config], true],
+            'configuration endpoint, no Meta resource' => [true, ['Magento_Backend::dashboard'], false],
+        ];
     }
 }
